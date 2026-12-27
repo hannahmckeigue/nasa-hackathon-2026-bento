@@ -31,7 +31,7 @@ Bento runs entirely on the spacecraft's own computer, with no cloud and no link 
 | **Morning check-in** | Sleep quality, the Karolinska Sleepiness Scale, the Samn-Perelli fatigue scale, mood and stress. Code scores the answers against that person's baseline; the model never judges anyone's mental state. |
 | **Mission-control dashboard** | Live vital-sign tiles, 48-hour charts, a CO₂ chart with NASA's limit line, alert pop-ups, a transcript of everything said, and controls to talk, inject faults and reset the demo. |
 
-## Design: keeping a small model honest
+## Design: Safeguards to stop AI Hallucination
 
 A 9B model running locally is fast and private, but it can invent numbers, guess at diagnoses and promise things it won't do. Bento limits the model to understanding, explaining and choosing, and puts every number and every critical decision in plain, testable code.
 
@@ -134,7 +134,7 @@ Use `--only <scenario>` to run a subset, or `--repeats N` to repeat each scenari
 
 ## Data and sources
 
-**Real figures**
+**Figures**
 - Cruise radiation of 1.8 mSv/day, measured by Curiosity's Radiation Assessment Detector during its flight to Mars (Zeitlin et al. 2013, *Science* 340:1080, [doi:10.1126/science.1235989](https://doi.org/10.1126/science.1235989)). The solar particle event dose rate is simulated.
 - Cabin CO₂ limits: 3 mmHg as a one-hour average (NASA-STD-3001 Vol. 2, V2 6004), and 5.3 mmHg as the 180-day Spacecraft Maximum Allowable Concentration (NASA NTRS 20100036637).
 - On the ISS, each 1 mmHg rise in CO₂ doubled the odds of a crew member reporting a headache (NASA NTRS 20140003857).
@@ -150,7 +150,7 @@ Use `--only <scenario>` to run a subset, or `--repeats N` to repeat each scenari
 ## Limitations and future work
 
 - **Not a medical device.** The data is simulated, the thresholds are demo values, and no clinician has reviewed the protocol cards. They are demonstration content, not medical advice.
-- **A 9B model still makes mistakes.** The safety layers catch the failures we saw in testing (invented numbers, diagnoses, wrong severities, unkept promises), but not everything. In follow-up questions the model can sometimes give advice in its own words that goes beyond a card's steps.
+- **A 9B model still makes mistakes.** The safety layers catch the failures we saw in testing (invented numbers, diagnoses, wrong severities, unkept promises), but not everything. In follow-up questions the model can sometimes give advice in its own words that goes beyond a card's steps. In practice, a spacecraft would be capable of running a model with higher parameters. This model was chosen to fit the development team's hardware.
 - **Speed.** An answer takes a few seconds, and an alert briefing longer, because the model fetches readings first.
 - **Fonts.** The dashboard loads its fonts from Google Fonts. Offline, it falls back to system fonts. Everything else runs offline.
 - **Next steps:**
