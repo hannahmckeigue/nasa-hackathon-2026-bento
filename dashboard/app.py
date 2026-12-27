@@ -19,102 +19,98 @@ import streamlit as st
 
 from engine import engine_api as api
 
-st.set_page_config(page_title="BENTO · Crew Health", page_icon="🛰", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Bento · Crew health", page_icon="🛰", layout="wide", initial_sidebar_state="collapsed")
 
-CYAN, GREEN, AMBER, RED, DIM = "#00e5ff", "#2ee59d", "#ffb020", "#ff3b5c", "#7d8ba6"
+CYAN, GREEN, AMBER, RED, DIM = "#62b0d9", "#3fb68b", "#e3a63b", "#e5534b", "#8b96a5"
+VIOLET = "#b48ead"  # second chart series
 LEVEL_COLOR = {"green": GREEN, "amber": AMBER, "red": RED}
-METRIC_NAMES = {"resting_heart_rate": "RESTING HR", "sleep": "SLEEP", "spo2": "SpO₂",
-                "o2_consumption_rest": "O₂ USE · REST", "exercise": "EXERCISE"}
+METRIC_NAMES = {"resting_heart_rate": "Resting HR", "sleep": "Sleep", "spo2": "SpO₂",
+                "o2_consumption_rest": "O₂ use at rest", "exercise": "Exercise"}
 UNITS = {"bpm": "bpm", "hours": "h", "%": "%", "mL/min": "mL/min", "minutes/day": "min"}
 POPUP_SECONDS = 9
 
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap');
-:root {{ --cyan:{CYAN}; --green:{GREEN}; --amber:{AMBER}; --red:{RED}; --dim:{DIM}; }}
-.stApp {{
-  background:
-    radial-gradient(1px 1px at 12% 18%, #ffffff55 50%, transparent 51%),
-    radial-gradient(1px 1px at 68% 32%, #ffffff44 50%, transparent 51%),
-    radial-gradient(1px 1px at 82% 74%, #ffffff33 50%, transparent 51%),
-    radial-gradient(1px 1px at 35% 85%, #ffffff44 50%, transparent 51%),
-    radial-gradient(1200px 600px at 80% -10%, #0b2a4a 0%, transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, #1a0f3a 0%, transparent 60%),
-    #04060c;
-  color: #d8e3f0;
-}}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root {{ --cyan:{CYAN}; --green:{GREEN}; --amber:{AMBER}; --red:{RED}; --dim:{DIM};
+         --panel:#161c24; --line:#252e3a; --text:#d5dce5;
+         --sans:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+         --mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; }}
+.stApp {{ background: linear-gradient(180deg, #121821 0%, #0e1218 320px); color: var(--text); }}
 header[data-testid="stHeader"], #MainMenu, footer {{ visibility: hidden; height: 0; }}
 .block-container {{ padding-top: 0.8rem; padding-bottom: 0.5rem; max-width: 100%; }}
-* {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
-.orb {{ font-family: 'Orbitron', 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }}
-.panel {{ background: rgba(9,16,30,.82); border: 1px solid rgba(0,229,255,.22); border-radius: 10px;
-          padding: 12px 14px; box-shadow: inset 0 0 24px rgba(0,229,255,.06), 0 0 18px rgba(0,0,0,.4); margin-bottom: 10px; }}
-.ptitle {{ font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: .22em; color: var(--cyan);
-           text-transform: uppercase; margin-bottom: 8px; display:flex; justify-content:space-between; }}
-.topbar {{ display:flex; align-items:center; justify-content:space-between; padding: 10px 16px; margin-bottom: 10px;
-           border-bottom: 1px solid rgba(0,229,255,.25); background: linear-gradient(90deg, rgba(0,229,255,.08), transparent 60%); }}
-.brand {{ font-family:'Orbitron'; font-size: 26px; font-weight:700; letter-spacing:.3em; color:#fff; }}
-.brand span {{ color: var(--cyan); }}
-.sub {{ font-size: 11px; color: var(--dim); letter-spacing: .18em; }}
-.clock {{ font-family:'Orbitron'; font-size: 22px; color:#fff; letter-spacing:.2em; text-align:center; }}
-.clock small {{ display:block; font-size: 10px; color: var(--dim); letter-spacing:.3em; }}
-.pill {{ display:inline-flex; align-items:center; gap:10px; padding: 8px 16px; border-radius: 999px;
-         border: 1px solid currentColor; font-family:'Orbitron'; font-size: 13px; letter-spacing:.2em; }}
-.dot {{ width:12px; height:12px; border-radius:50%; background: currentColor; box-shadow: 0 0 10px currentColor; }}
-.pulse {{ animation: pulse 1s ease-in-out infinite; }}
-@keyframes pulse {{ 0%,100% {{ opacity:1; transform:scale(1); }} 50% {{ opacity:.3; transform:scale(.7); }} }}
-.bars {{ display:inline-flex; gap:3px; align-items:flex-end; height:14px; }}
-.bars i {{ width:3px; background: currentColor; animation: eq .8s ease-in-out infinite; }}
+* {{ font-family: var(--sans); }}
+.panel {{ background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }}
+.ptitle {{ font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--text); text-transform: uppercase;
+           margin-bottom: 8px; display:flex; justify-content:space-between; }}
+.ptitle span:last-child {{ color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0; }}
+.topbar {{ display:flex; align-items:center; justify-content:space-between; padding: 10px 4px 14px; margin-bottom: 10px;
+           border-bottom: 1px solid var(--line); }}
+.brand {{ font-size: 24px; font-weight: 600; color:#fff; letter-spacing: -.01em; }}
+.brand span {{ color: var(--dim); font-weight: 400; }}
+.sub {{ font-size: 12px; color: var(--dim); }}
+.clock {{ font-family: var(--mono); font-size: 20px; color:#fff; text-align:center; }}
+.clock small {{ display:block; font-family: var(--sans); font-size: 11px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }}
+.pill {{ display:inline-flex; align-items:center; gap:9px; padding: 6px 14px; border-radius: 999px;
+         border: 1px solid currentColor; font-size: 13px; font-weight: 500; }}
+.pill b {{ color: var(--text); font-weight: 500; }}
+.dot {{ width:9px; height:9px; border-radius:50%; background: currentColor; }}
+.pulse {{ animation: pulse 1.2s ease-in-out infinite; }}
+@keyframes pulse {{ 0%,100% {{ opacity:1; }} 50% {{ opacity:.3; }} }}
+.bars {{ display:inline-flex; gap:2px; align-items:flex-end; height:12px; }}
+.bars i {{ width:3px; background: currentColor; border-radius: 1px; animation: eq .8s ease-in-out infinite; }}
 .bars i:nth-child(2) {{ animation-delay:.15s }} .bars i:nth-child(3) {{ animation-delay:.3s }} .bars i:nth-child(4) {{ animation-delay:.45s }}
-@keyframes eq {{ 0%,100% {{ height:3px }} 50% {{ height:14px }} }}
-.banner {{ border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; font-family:'Orbitron'; letter-spacing:.12em;
-           font-size: 17px; display:flex; gap:14px; align-items:center; }}
-.banner .msg {{ font-family:'JetBrains Mono'; letter-spacing:0; font-size: 16px; color:#fff; }}
-.b-red {{ background: rgba(255,59,92,.18); border: 2px solid var(--red); color: var(--red); animation: flash 1s steps(2) infinite; }}
-.b-amber {{ background: rgba(255,176,32,.12); border: 1px solid var(--amber); color: var(--amber); animation: glow 2.2s ease-in-out infinite; }}
-.b-green {{ background: rgba(46,229,157,.08); border: 1px solid rgba(46,229,157,.5); color: var(--green); }}
-@keyframes flash {{ 0% {{ background: rgba(255,59,92,.45); box-shadow: 0 0 40px rgba(255,59,92,.7); }} 100% {{ background: rgba(255,59,92,.08); box-shadow:none; }} }}
-@keyframes glow {{ 0%,100% {{ box-shadow: 0 0 0 rgba(255,176,32,0); }} 50% {{ box-shadow: 0 0 22px rgba(255,176,32,.45); }} }}
-.red-edge {{ position: fixed; inset: 0; pointer-events: none; z-index: 9990; box-shadow: inset 0 0 90px rgba(255,59,92,.65);
-             animation: edge 1s ease-in-out infinite alternate; }}
-@keyframes edge {{ from {{ opacity:.25 }} to {{ opacity:1 }} }}
-.popups {{ position: fixed; top: 86px; right: 22px; z-index: 9995; display:flex; flex-direction:column; gap:10px; width: 420px; }}
-.popup {{ background: rgba(8,12,24,.96); border-left: 6px solid; border-radius: 8px; padding: 14px 16px;
-          box-shadow: 0 10px 40px rgba(0,0,0,.6); animation: slidein .45s cubic-bezier(.2,.9,.3,1.2); }}
-.popup .k {{ font-family:'Orbitron'; font-size: 12px; letter-spacing:.2em; }}
-.popup .t {{ color:#fff; font-size: 15px; margin-top: 6px; }}
-.popup.red {{ border-color: var(--red); animation: slidein .45s cubic-bezier(.2,.9,.3,1.2), flash 1s steps(2) infinite; }}
-.popup.amber {{ border-color: var(--amber); }}
-@keyframes slidein {{ from {{ transform: translateX(120%); opacity:0 }} to {{ transform:none; opacity:1 }} }}
-.crewhead {{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 8px; }}
-.crewname {{ font-family:'Orbitron'; font-size: 18px; color:#fff; letter-spacing:.2em; }}
-.role {{ color: var(--dim); font-size: 11px; letter-spacing:.15em; }}
-.chip {{ font-family:'Orbitron'; font-size: 11px; letter-spacing:.18em; padding: 3px 10px; border-radius: 4px; border:1px solid currentColor; }}
+@keyframes eq {{ 0%,100% {{ height:3px }} 50% {{ height:12px }} }}
+.banner {{ border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; font-size: 14px; font-weight: 600;
+           display:flex; gap:12px; align-items:center; }}
+.banner .msg {{ font-weight: 400; font-size: 15px; color:#fff; }}
+.b-red {{ background: rgba(229,83,75,.16); border: 1px solid var(--red); color: var(--red); animation: alarm 1.4s ease-in-out infinite; }}
+.b-amber {{ background: rgba(227,166,59,.10); border: 1px solid rgba(227,166,59,.6); color: var(--amber); }}
+.b-green {{ background: rgba(63,182,139,.07); border: 1px solid rgba(63,182,139,.35); color: var(--green); }}
+@keyframes alarm {{ 0%,100% {{ background: rgba(229,83,75,.30); }} 50% {{ background: rgba(229,83,75,.08); }} }}
+.red-edge {{ position: fixed; inset: 0; pointer-events: none; z-index: 9990; box-shadow: inset 0 0 0 3px rgba(229,83,75,.8);
+             animation: edge 1.4s ease-in-out infinite alternate; }}
+@keyframes edge {{ from {{ opacity:.2 }} to {{ opacity:1 }} }}
+.popups {{ position: fixed; top: 86px; right: 22px; z-index: 9995; display:flex; flex-direction:column; gap:10px; width: 400px; }}
+.popup {{ background: #1b222c; border: 1px solid var(--line); border-left: 4px solid; border-radius: 6px; padding: 12px 14px;
+          box-shadow: 0 8px 28px rgba(0,0,0,.45); animation: slidein .3s ease-out; }}
+.popup .k {{ font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }}
+.popup .t {{ color:#fff; font-size: 14px; margin-top: 5px; }}
+.popup.red {{ border-left-color: var(--red); }}
+.popup.amber {{ border-left-color: var(--amber); }}
+@keyframes slidein {{ from {{ transform: translateX(24px); opacity:0 }} to {{ transform:none; opacity:1 }} }}
+.crewhead {{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 10px; }}
+.crewname {{ font-size: 17px; font-weight: 600; color:#fff; }}
+.role {{ color: var(--dim); font-size: 13px; }}
+.chip {{ font-size: 11px; font-weight: 600; letter-spacing: .06em; padding: 2px 9px; border-radius: 4px; border:1px solid currentColor; }}
 .tiles {{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }}
-.tile {{ background: rgba(0,229,255,.04); border:1px solid rgba(125,139,166,.25); border-top: 3px solid; border-radius: 6px; padding: 8px; }}
-.tile .n {{ font-size: 10px; color: var(--dim); letter-spacing:.14em; }}
-.tile .v {{ font-family:'Orbitron'; font-size: 24px; color:#fff; margin: 4px 0 2px; }}
-.tile .v small {{ font-family:'JetBrains Mono'; font-size: 11px; color: var(--dim); margin-left: 3px; }}
-.tile .d {{ font-size: 11px; }}
-.tile.red {{ animation: flash 1s steps(2) infinite; }}
+.tile {{ background: #1a212b; border:1px solid var(--line); border-top: 2px solid; border-radius: 6px; padding: 8px 10px; }}
+.tile .n {{ font-size: 11px; color: var(--dim); }}
+.tile .v {{ font-family: var(--mono); font-size: 22px; font-weight: 500; color:#fff; margin: 3px 0 1px; }}
+.tile .v small {{ font-family: var(--sans); font-size: 11px; font-weight: 400; color: var(--dim); margin-left: 3px; }}
+.tile .d {{ font-family: var(--mono); font-size: 11px; }}
+.tile.red {{ background: rgba(229,83,75,.10); animation: alarm 1.4s ease-in-out infinite; }}
 .env {{ display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }}
 .comms {{ font-size: 13px; line-height: 1.55; max-height: 300px; overflow-y: auto; }}
-.comms .row {{ display:flex; gap:10px; padding: 3px 0; border-bottom: 1px dashed rgba(125,139,166,.15); }}
-.comms .ts {{ color: var(--dim); min-width: 70px; }}
-.comms .who {{ min-width: 92px; font-family:'Orbitron'; font-size: 11px; letter-spacing:.14em; padding-top: 2px; }}
-.c-crew {{ color: var(--cyan); }} .c-bento {{ color:#e9f2ff; }} .c-alert {{ color: var(--amber); }}
-.c-emergency {{ color: var(--red); }} .c-briefing {{ color: #8ef5d0; }}
-div[data-testid="stButton"] > button {{ width: 100%; background: rgba(0,229,255,.06); color: var(--cyan);
-   border: 1px solid rgba(0,229,255,.55); border-radius: 6px; font-family: 'Orbitron', monospace; letter-spacing: .14em;
-   font-size: 12px; padding: 10px 6px; transition: all .15s; }}
-div[data-testid="stButton"] > button:hover {{ box-shadow: 0 0 18px rgba(0,229,255,.45); color:#fff; border-color: var(--cyan); }}
-div[data-testid="stButton"] > button:disabled {{ opacity: .35; }}
-.st-key-talk button {{ font-size: 18px !important; padding: 18px 6px !important; background: rgba(46,229,157,.12) !important;
-   color: var(--green) !important; border: 2px solid var(--green) !important; }}
-.st-key-stop button {{ font-size: 18px !important; padding: 18px 6px !important; background: rgba(255,59,92,.22) !important;
-   color: #fff !important; border: 2px solid var(--red) !important; animation: flash 1s steps(2) infinite; }}
-.st-key-f_surprise button {{ color: #c79bff !important; border-color: #c79bff !important; background: rgba(199,155,255,.08) !important; }}
-.st-key-reset button, .st-key-test_em button {{ color: var(--dim) !important; border-color: rgba(125,139,166,.5) !important; }}
+.comms .row {{ display:flex; gap:10px; padding: 4px 0; border-bottom: 1px solid rgba(139,150,165,.10); }}
+.comms .ts {{ font-family: var(--mono); font-size: 12px; color: var(--dim); min-width: 70px; padding-top: 1px; }}
+.comms .who {{ min-width: 84px; font-size: 12px; font-weight: 600; padding-top: 1px; }}
+.c-crew {{ color: var(--cyan); }} .c-bento {{ color: var(--text); }} .c-alert {{ color: var(--amber); }}
+.c-emergency {{ color: var(--red); }} .c-briefing {{ color: #9fd3bd; }}
+div[data-testid="stButton"] > button {{ width: 100%; background: #1a212b; color: var(--text);
+   border: 1px solid #2f3946; border-radius: 6px; font-size: 13px; font-weight: 500; padding: 9px 6px; transition: background .15s, border-color .15s; }}
+div[data-testid="stButton"] > button:hover {{ background: #222b37; border-color: #45515f; color:#fff; }}
+div[data-testid="stButton"] > button:disabled {{ background: transparent; color: var(--dim); border-color: var(--line); opacity: .7; }}
+.stButton button p {{ font-weight: inherit; font-size: inherit; }}
+.st-key-talk button {{ font-size: 16px !important; font-weight: 600 !important; padding: 16px 6px !important;
+   background: rgba(63,182,139,.14) !important; color: #e8f6f0 !important; border: 1px solid var(--green) !important; }}
+.st-key-talk button:hover {{ background: rgba(63,182,139,.24) !important; }}
+.st-key-talk button:disabled {{ opacity: .4 !important; }}
+.st-key-stop button {{ font-size: 16px !important; font-weight: 600 !important; padding: 16px 6px !important;
+   background: rgba(229,83,75,.22) !important; color: #fff !important; border: 1px solid var(--red) !important;
+   animation: alarm 1.4s ease-in-out infinite; }}
+.st-key-f_surprise button {{ border-style: dashed !important; }}
+.st-key-reset button, .st-key-test_em button {{ color: var(--dim) !important; background: transparent !important; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -135,9 +131,9 @@ def chart_vitals(crew_id: str):
     if df.empty:
         return None
     base = alt.Chart(df).encode(x=alt.X("h:Q", title="hours before now", scale=alt.Scale(domain=[-48, 0])))
-    hr_line = base.transform_filter(alt.datum.s == "Resting HR (bpm)").mark_line(color=CYAN, strokeWidth=2, interpolate="step-after").encode(
+    hr_line = base.transform_filter(alt.datum.s == "Resting HR (bpm)").mark_line(color=CYAN, strokeWidth=1.75, interpolate="step-after").encode(
         y=alt.Y("v:Q", title="HR bpm", scale=alt.Scale(zero=False)))
-    sp_line = base.transform_filter(alt.datum.s == "SpO₂ (%)").mark_line(color="#ff6ad5", strokeWidth=2, interpolate="step-after").encode(
+    sp_line = base.transform_filter(alt.datum.s == "SpO₂ (%)").mark_line(color=VIOLET, strokeWidth=1.75, interpolate="step-after").encode(
         y=alt.Y("v:Q", title="SpO₂ %", scale=alt.Scale(domain=[85, 100])))
     return style(alt.layer(hr_line, sp_line).resolve_scale(y="independent").properties(height=120))
 
@@ -148,12 +144,12 @@ def chart_co2():
     if df.empty:
         return None
     line = alt.Chart(df).mark_area(line={"color": AMBER}, color=alt.Gradient(
-        gradient="linear", stops=[alt.GradientStop(color="rgba(255,176,32,.35)", offset=0),
-                                  alt.GradientStop(color="rgba(255,176,32,0)", offset=1)], x1=1, x2=1, y1=0, y2=1),
+        gradient="linear", stops=[alt.GradientStop(color="rgba(227,166,59,.25)", offset=0),
+                                  alt.GradientStop(color="rgba(227,166,59,0)", offset=1)], x1=1, x2=1, y1=0, y2=1),
         interpolate="step-after").encode(x=alt.X("h:Q", title="hours before now", scale=alt.Scale(domain=[-24, 0])),
                                          y=alt.Y("v:Q", title="CO₂ mmHg", scale=alt.Scale(domain=[0, 6])))
     rule = alt.Chart(pd.DataFrame({"y": [co2["limit_mmhg"]]})).mark_rule(color=RED, strokeDash=[6, 4]).encode(y="y:Q")
-    label = alt.Chart(pd.DataFrame({"y": [co2["limit_mmhg"]], "t": ["NASA LIMIT 3 mmHg"]})).mark_text(
+    label = alt.Chart(pd.DataFrame({"y": [co2["limit_mmhg"]], "t": ["NASA limit 3 mmHg"]})).mark_text(
         color=RED, align="left", dx=4, dy=-7, fontSize=10).encode(y="y:Q", x=alt.value(4), text="t:N")
     return style(alt.layer(line, rule, label).properties(height=140))
 
@@ -168,8 +164,8 @@ def show_chart(chart):
 
 def style(chart):
     return chart.configure(background="transparent").configure_view(stroke=None).configure_axis(
-        labelColor=DIM, titleColor=DIM, gridColor="rgba(125,139,166,.12)", domainColor="rgba(125,139,166,.3)",
-        labelFont="JetBrains Mono", titleFont="JetBrains Mono", titleFontSize=10, labelFontSize=10)
+        labelColor=DIM, titleColor=DIM, gridColor="rgba(139,150,165,.10)", domainColor="rgba(139,150,165,.25)",
+        labelFont="IBM Plex Mono", titleFont="IBM Plex Sans", titleFontSize=10, labelFontSize=10)
 
 
 # ---------------------------------------------------------------- control actions (run before the refresh)
@@ -215,7 +211,7 @@ def live():
         if now - first < POPUP_SECONDS and (a["code"], a["message"]) not in grouped:
             grouped.add((a["code"], a["message"]))
             crews = sorted({x["crew_id"] for x in alerts if x["code"] == a["code"] and x["message"] == a["message"]})
-            fresh.append((a, "ALL CREW" if len(crews) > 1 else a["crew_id"].upper()))
+            fresh.append((a, "all crew" if len(crews) > 1 else a["crew_id"].capitalize()))
     red_active = any(a["level"] == "red" for a in alerts)
 
     # top bar
@@ -225,31 +221,31 @@ def live():
               else f"<span class='dot {'pulse' if state in ('listening', 'thinking') else ''}'></span>")
     st.markdown(f"""
     <div class='topbar'>
-      <div><div class='brand'>BENTO<span>//</span>CREW HEALTH</div>
-           <div class='sub'>ON-BOARD AI · RUNS LOCALLY · NO EARTH LINK NEEDED · MARS TRANSIT</div></div>
-      <div class='clock'><small>MISSION ELAPSED</small>DAY {day:03d} · {clock}</div>
-      <div style='text-align:right'><span class='pill' style='color:{s_color}'>{s_icon} BENTO {state.upper()}</span>
-           <div class='sub' style='margin-top:6px'>EARTH ONE-WAY DELAY 3–22 MIN</div></div>
+      <div><div class='brand'>Bento <span>· Crew health</span></div>
+           <div class='sub'>On-board assistant · runs locally, no link to Earth needed · Mars transit</div></div>
+      <div class='clock'><small>Mission day</small>{day:03d} · {clock}</div>
+      <div style='text-align:right'><span class='pill' style='color:{s_color}'>{s_icon} <b>Bento {state}</b></span>
+           <div class='sub' style='margin-top:6px'>One-way delay to Earth: 3–22 min</div></div>
     </div>""", unsafe_allow_html=True)
 
     # alert banner + flashing edge + pop-ups
     top = sorted(alerts, key=lambda a: {"red": 0, "amber": 1}.get(a["level"], 2))
     if top and top[0]["level"] == "red":
         a = top[0]
-        st.markdown(f"<div class='banner b-red'>⚠ PRIORITY ALERT <span class='msg'>{html.escape(a['message'])}</span></div>",
+        st.markdown(f"<div class='banner b-red'>Priority alert <span class='msg'>{html.escape(a['message'])}</span></div>",
                     unsafe_allow_html=True)
     elif top:
         n = len({a['code'] for a in top})
-        st.markdown(f"<div class='banner b-amber'>◆ {n} ACTIVE ALERT{'S' if n != 1 else ''} "
+        st.markdown(f"<div class='banner b-amber'>{n} active alert{'s' if n != 1 else ''} "
                     f"<span class='msg'>{html.escape(' · '.join(sorted({a['message'] for a in top})[:3]))}</span></div>",
                     unsafe_allow_html=True)
     else:
-        st.markdown("<div class='banner b-green'>● ALL SYSTEMS NOMINAL</div>", unsafe_allow_html=True)
+        st.markdown("<div class='banner b-green'>All clear: no active alerts</div>", unsafe_allow_html=True)
     if red_active:
         st.markdown("<div class='red-edge'></div>", unsafe_allow_html=True)
     if fresh:
         cards = "".join(f"<div class='popup {a['level']}'><div class='k' style='color:{LEVEL_COLOR.get(a['level'], CYAN)}'>"
-                        f"{'⚠ PRIORITY ALERT' if a['level'] == 'red' else '◆ NEW ALERT'} · {who}</div>"
+                        f"{'Priority alert' if a['level'] == 'red' else 'New alert'} · {who}</div>"
                         f"<div class='t'>{html.escape(a['message'])}</div></div>" for a, who in fresh)
         st.markdown(f"<div class='popups'>{cards}</div>", unsafe_allow_html=True)
 
@@ -272,8 +268,8 @@ def live():
                           f"<div class='d' style='color:{c}'>{arrow} {m['change_pct']:+d}% · base {m['baseline']:g}</div></div>")
             with col:
                 st.markdown(f"""<div class='panel'><div class='crewhead'>
-                    <div><span class='crewname'>{html.escape(prof.get('name', crew_id)).upper()}</span>
-                    <span class='role'> · {html.escape(prof.get('role', '')).upper()}</span></div>
+                    <div><span class='crewname'>{html.escape(prof.get('name', crew_id))}</span>
+                    <span class='role'> · {html.escape(prof.get('role', '')).capitalize()}</span></div>
                     <span class='chip' style='color:{LEVEL_COLOR[lvl]}'>{lvl.upper()}</span></div>
                     <div class='tiles'>{tiles}</div></div>""", unsafe_allow_html=True)
                 ch = chart_vitals(crew_id)
@@ -282,15 +278,15 @@ def live():
     with right:
         rad, cab = env.get("radiation", {}), env.get("cabin", {})
         rc, cc = LEVEL_COLOR.get(rad.get("status"), DIM), LEVEL_COLOR.get(cab.get("status"), DIM)
-        st.markdown(f"""<div class='panel'><div class='ptitle'><span>Environment</span><span>cabin + space weather</span></div>
+        st.markdown(f"""<div class='panel'><div class='ptitle'><span>Environment</span><span>Cabin and space weather</span></div>
           <div class='env'>
-            <div class='tile {'red' if rad.get('status') == 'red' else ''}' style='border-top-color:{rc}'><div class='n'>DOSE RATE</div>
+            <div class='tile {'red' if rad.get('status') == 'red' else ''}' style='border-top-color:{rc}'><div class='n'>Dose rate</div>
                  <div class='v'>{rad.get('dose_rate_msv_per_day', 0):g}<small>mSv/day</small></div></div>
-            <div class='tile' style='border-top-color:{CYAN}'><div class='n'>MISSION DOSE</div>
+            <div class='tile' style='border-top-color:{CYAN}'><div class='n'>Mission dose</div>
                  <div class='v'>{rad.get('mission_dose_msv', 0):g}<small>mSv</small></div></div>
-            <div class='tile {'red' if cab.get('status') == 'red' else ''}' style='border-top-color:{cc}'><div class='n'>CABIN CO₂</div>
+            <div class='tile {'red' if cab.get('status') == 'red' else ''}' style='border-top-color:{cc}'><div class='n'>Cabin CO₂</div>
                  <div class='v'>{cab.get('co2_mmhg', 0):g}<small>mmHg</small></div></div>
-            <div class='tile' style='border-top-color:{GREEN}'><div class='n'>CABIN O₂ · TEMP</div>
+            <div class='tile' style='border-top-color:{GREEN}'><div class='n'>Cabin O₂ · temp</div>
                  <div class='v'>{cab.get('o2_pct', 0)}<small>%</small> {cab.get('temp_c', 0)}<small>°C</small></div></div>
           </div></div>""", unsafe_allow_html=True)
         ch = chart_co2()
@@ -304,36 +300,36 @@ def live():
         rows = ""
         for l in lines:
             kind = l["kind"] if l["speaker"] == "bento" and l["kind"] in ("alert", "emergency", "briefing") else l["speaker"]
-            who = (l["crew_id"] or "crew").upper() if l["speaker"] == "crew" else {
-                "alert": "BENTO ⚠", "emergency": "BENTO ✚", "briefing": "BENTO ◇"}.get(kind, "BENTO")
+            who = (l["crew_id"] or "crew").capitalize() if l["speaker"] == "crew" else {
+                "alert": "Bento · alert", "emergency": "Bento · SOS", "briefing": "Bento · brief"}.get(kind, "Bento")
             rows += (f"<div class='row'><span class='ts'>{l['mission_day'] or ''}·{l['time'] or ''}</span>"
                      f"<span class='who c-{kind}'>{who}</span><span class='c-{kind}'>{html.escape(l['text'])}</span></div>")
-        st.markdown(f"<div class='panel'><div class='ptitle'><span>Comms log</span><span>voice · transcribed on board</span></div>"
-                    f"<div class='comms'>{rows or '<span style=color:#7d8ba6>Waiting for the crew…</span>'}</div></div>",
+        st.markdown(f"<div class='panel'><div class='ptitle'><span>Comms log</span><span>Transcribed on board</span></div>"
+                    f"<div class='comms'>{rows or '<span style=color:#8b96a5>Waiting for the crew…</span>'}</div></div>",
                     unsafe_allow_html=True)
     with rc_:
-        st.markdown("<div class='ptitle' style='margin-top:4px'><span>Control panel</span><span>live</span></div>",
+        st.markdown("<div class='ptitle' style='margin-top:4px'><span>Control panel</span><span>Demo controls</span></div>",
                     unsafe_allow_html=True)
         if state == "listening":
-            st.button("■  STOP  · SEND TO BENTO", key="stop", on_click=act_stop)
+            st.button("Stop and send to Bento", key="stop", on_click=act_stop)
         else:
-            st.button("◉  TALK TO BENTO", key="talk", on_click=act_talk, disabled=not status.get("online"))
+            st.button("Talk to Bento", key="talk", on_click=act_talk, disabled=not status.get("online"))
         active = set(ok(api.active_faults(), []) or [])
-        st.markdown("<div class='sub' style='margin:8px 0 4px'>INJECT A LIVE FAULT</div>", unsafe_allow_html=True)
+        st.markdown("<div class='sub' style='margin:10px 0 4px'>Inject a live fault</div>", unsafe_allow_html=True)
         f1, f2 = st.columns(2)
         faults = ok(api.list_faults(), []) or []
         for i, f in enumerate(faults):
             with (f1 if i % 2 == 0 else f2):
-                st.button(f["label"].upper(), key=f"f_{f['fault']}", on_click=act_fault, args=(f["fault"],),
+                st.button(f["label"], key=f"f_{f['fault']}", on_click=act_fault, args=(f["fault"],),
                           disabled=f["fault"] in active)
         with (f1 if len(faults) % 2 == 0 else f2):
-            st.button("✦ SURPRISE FAULT", key="f_surprise", on_click=act_fault, args=("surprise",),
+            st.button("Surprise fault", key="f_surprise", on_click=act_fault, args=("surprise",),
                       disabled=len(active) >= len(faults))
         r1, r2 = st.columns(2)
         with r1:
-            st.button("↺ RESET DEMO", key="reset", on_click=act_reset)
+            st.button("Reset demo", key="reset", on_click=act_reset)
         with r2:
-            st.button("TEST ALARM", key="test_em", on_click=act_test_emergency)
+            st.button("Test alarm", key="test_em", on_click=act_test_emergency)
 
 
 live()
