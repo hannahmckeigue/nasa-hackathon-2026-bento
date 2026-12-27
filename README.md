@@ -4,8 +4,6 @@
 
 Built over a weekend for the **NASA Space Apps Challenge 2026**, in the *Create Health Monitoring Software for Astronauts on Space Missions* challenge.
 
-[Demo video](https://www.youtube.com/watch?v=L4FFp79WOK4) · [Original team repository](https://github.com/Marco-2672/nasa-hackathon-2026)
-
 ---
 
 ## The problem
@@ -70,7 +68,7 @@ The voice loop, the dashboard and the engine run as separate processes and share
 
 ## My role
 
-I built the **deterministic side** of the system:
+I built the deterministic side of the system:
 
 - **Simulator** (`engine/sim.py`): a seeded generator for 21 mission days of vital signs, cabin and radiation data for two crew members. It includes a scripted fatigue scenario and a solar particle event, so the demo replays the same way every time.
 - **Monitoring engine** (`engine/engine.py`, `engine/metrics.py`): personal baselines, trend detection and green/amber/red status, plus alerts that come both from daily readings and from live injected faults.
@@ -173,3 +171,7 @@ Use `--only <scenario>` to run a subset, or `--repeats N` to repeat each scenari
 - **Hannah**: deterministic engine, simulator, database, dashboard
 - **Marco**: AI and voice: local model, speech, conversation logic, safety filters, live tests, dashboard
 - **Ines**: actress in the demo video
+
+---
+
+[Demo video](https://www.youtube.com/watch?v=L4FFp79WOK4) · [Original team repository](https://github.com/Marco-2672/nasa-hackathon-2026)
